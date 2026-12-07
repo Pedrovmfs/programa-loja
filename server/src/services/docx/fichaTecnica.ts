@@ -1,4 +1,4 @@
-import { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType } from "docx";
+import { Document, Paragraph, TextRun, Table } from "docx";
 import type { Item, Pedido } from "../../types.js";
 import {
   VESTUARIO_MODELOS,
@@ -53,7 +53,18 @@ export function buildFichaTecnicaDoc(pedido: Pedido, item: Item): Document {
   const campos = MODELO_CAMPOS[item.produto as keyof typeof MODELO_CAMPOS] ?? { gola: true, manga: true, punho: true };
   children.push(S.sectionBanner("1. Dados do Produto"));
   children.push(S.spacer(100));
-  children.push(S.checkboxParagraph("Modelo:", VESTUARIO_MODELOS, new Set([item.produto])));
+  const modeloMarcado = (VESTUARIO_MODELOS as readonly string[]).includes(item.produto) ? item.produto : "Outro";
+  children.push(S.checkboxParagraph("Modelo:", VESTUARIO_MODELOS, new Set([modeloMarcado])));
+  if (modeloMarcado === "Outro") {
+    children.push(
+      new Paragraph({
+        spacing: { after: 90 },
+        children: [
+          new TextRun({ text: `Especifique: ${item.produto}`, bold: true, size: 17, color: S.ORANGE_DARK, font: "Arial" }),
+        ],
+      })
+    );
+  }
   if (campos.gola) {
     children.push(S.checkboxParagraph("Tipo de Gola:", GOLA_OPCOES, new Set([item.gola ?? ""])));
   }
@@ -107,13 +118,31 @@ export function buildFichaTecnicaDoc(pedido: Pedido, item: Item): Document {
     })
   );
   children.push(S.spacer(110));
+  const extraFields = S.usedExtraSizeFields([item as unknown as Record<string, number>]);
+  const extraValores = extraFields.map((f) => (item as unknown as Record<string, number>)[f]);
   const totalAdulto =
-    item.grade_adulto_pp + item.grade_adulto_p + item.grade_adulto_m + item.grade_adulto_g + item.grade_adulto_gg;
+    item.grade_adulto_pp +
+    item.grade_adulto_p +
+    item.grade_adulto_m +
+    item.grade_adulto_g +
+    item.grade_adulto_gg +
+    extraValores.reduce((s, v) => s + v, 0);
   children.push(materialCaption("ADULTO"));
   children.push(
     S.dataTable({
-      headers: ["TAMANHO", "PP", "P", "M", "G", "GG", "TOTAL"],
-      rows: [["QUANT.", item.grade_adulto_pp, item.grade_adulto_p, item.grade_adulto_m, item.grade_adulto_g, item.grade_adulto_gg, totalAdulto]],
+      headers: ["TAMANHO", "PP", "P", "M", "G", "GG", ...extraFields.map((f) => S.ADULTO_EXTRA_LABELS[f]), "TOTAL"],
+      rows: [
+        [
+          "QUANT.",
+          item.grade_adulto_pp,
+          item.grade_adulto_p,
+          item.grade_adulto_m,
+          item.grade_adulto_g,
+          item.grade_adulto_gg,
+          ...extraValores,
+          totalAdulto,
+        ],
+      ],
     })
   );
   children.push(S.spacer(130));
@@ -147,7 +176,19 @@ export function buildFichaTecnicaDoc(pedido: Pedido, item: Item): Document {
   children.push(
     S.dataTable({
       headers: ["TAMANHO", "CONFERIDO"],
-      rows: [["2", ""], ["4", ""], ["6", ""], ["8", ""], ["10", ""], ["PP", ""], ["P", ""], ["M", ""], ["G", ""], ["GG", ""]],
+      rows: [
+        ["2", ""],
+        ["4", ""],
+        ["6", ""],
+        ["8", ""],
+        ["10", ""],
+        ["PP", ""],
+        ["P", ""],
+        ["M", ""],
+        ["G", ""],
+        ["GG", ""],
+        ...extraFields.map((f) => [S.ADULTO_EXTRA_LABELS[f], ""]),
+      ],
       colWidths: [3061, 7726],
       headerFill: S.INK,
     })
@@ -163,36 +204,7 @@ export function buildFichaTecnicaDoc(pedido: Pedido, item: Item): Document {
   // 7. OBSERVAÇÕES IMPORTANTES
   children.push(S.sectionBanner("7. Observações Importantes"));
   children.push(S.spacer(140));
-  children.push(
-    new Table({
-      width: { size: S.CONTENT_WIDTH_DXA, type: WidthType.DXA },
-      columnWidths: [S.CONTENT_WIDTH_DXA],
-      borders: {
-        top: S.thinBorder(),
-        bottom: S.thinBorder(),
-        left: S.thinBorder(),
-        right: S.thinBorder(),
-        insideHorizontal: S.thinBorder(),
-        insideVertical: S.thinBorder(),
-      },
-      rows: [
-        new TableRow({
-          children: [
-            new TableCell({
-              width: { size: S.CONTENT_WIDTH_DXA, type: WidthType.DXA },
-              margins: { top: 100, bottom: 650, left: 120, right: 120 },
-              borders: S.cellBorders(),
-              children: [
-                new Paragraph({
-                  children: [new TextRun({ text: item.observacao ?? "", size: 18, color: S.INK_SOFT, font: "Arial" })],
-                }),
-              ],
-            }),
-          ],
-        }),
-      ],
-    })
-  );
+  children.push(S.observacaoBox(item.observacao ?? ""));
   children.push(S.spacer(130));
 
   // 8. RESPONSÁVEIS

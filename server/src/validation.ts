@@ -31,6 +31,12 @@ const vestuarioFields = z.object({
   grade_adulto_m: gradeNumber,
   grade_adulto_g: gradeNumber,
   grade_adulto_gg: gradeNumber,
+  grade_adulto_g1: gradeNumber,
+  grade_adulto_g2: gradeNumber,
+  grade_adulto_g3: gradeNumber,
+  grade_adulto_g4: gradeNumber,
+  grade_adulto_g5: gradeNumber,
+  grade_adulto_g6: gradeNumber,
   grade_infantil_2: gradeNumber,
   grade_infantil_4: gradeNumber,
   grade_infantil_6: gradeNumber,
@@ -44,6 +50,8 @@ const brindeFields = z.object({
   produto: z.string().trim().min(1, "Produto é obrigatório"),
   tamanho_detalhe: z.string().trim().optional().default(""),
   quantidade: z.coerce.number().int().min(1, "Quantidade deve ser maior que zero"),
+  tipo_personalizacao: z.array(z.string()).default([]),
+  local_personalizacao: z.array(z.string()).default([]),
   observacao: z.string().trim().optional().default(""),
 });
 
@@ -66,6 +74,12 @@ export const itemInputSchema = z
       val.grade_adulto_m +
       val.grade_adulto_g +
       val.grade_adulto_gg +
+      val.grade_adulto_g1 +
+      val.grade_adulto_g2 +
+      val.grade_adulto_g3 +
+      val.grade_adulto_g4 +
+      val.grade_adulto_g5 +
+      val.grade_adulto_g6 +
       val.grade_infantil_2 +
       val.grade_infantil_4 +
       val.grade_infantil_6 +

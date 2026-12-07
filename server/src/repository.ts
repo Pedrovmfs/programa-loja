@@ -41,6 +41,12 @@ function rowToItem(row: any): Item {
     grade_adulto_m: row.grade_adulto_m,
     grade_adulto_g: row.grade_adulto_g,
     grade_adulto_gg: row.grade_adulto_gg,
+    grade_adulto_g1: row.grade_adulto_g1,
+    grade_adulto_g2: row.grade_adulto_g2,
+    grade_adulto_g3: row.grade_adulto_g3,
+    grade_adulto_g4: row.grade_adulto_g4,
+    grade_adulto_g5: row.grade_adulto_g5,
+    grade_adulto_g6: row.grade_adulto_g6,
     grade_infantil_2: row.grade_infantil_2,
     grade_infantil_4: row.grade_infantil_4,
     grade_infantil_6: row.grade_infantil_6,
@@ -96,12 +102,14 @@ export function addItem(pedidoId: number, input: ItemInput): Item {
            pedido_id, categoria, ordem, produto, gola, material, cor_principal, cor_secundaria,
            manga, punho, tipo_personalizacao, local_personalizacao,
            grade_adulto_pp, grade_adulto_p, grade_adulto_m, grade_adulto_g, grade_adulto_gg,
+           grade_adulto_g1, grade_adulto_g2, grade_adulto_g3, grade_adulto_g4, grade_adulto_g5, grade_adulto_g6,
            grade_infantil_2, grade_infantil_4, grade_infantil_6, grade_infantil_8, grade_infantil_10,
            observacao
          ) VALUES (
            @pedido_id, 'vestuario', @ordem, @produto, @gola, @material, @cor_principal, @cor_secundaria,
            @manga, @punho, @tipo_personalizacao, @local_personalizacao,
            @grade_adulto_pp, @grade_adulto_p, @grade_adulto_m, @grade_adulto_g, @grade_adulto_gg,
+           @grade_adulto_g1, @grade_adulto_g2, @grade_adulto_g3, @grade_adulto_g4, @grade_adulto_g5, @grade_adulto_g6,
            @grade_infantil_2, @grade_infantil_4, @grade_infantil_6, @grade_infantil_8, @grade_infantil_10,
            @observacao
          )`
@@ -123,6 +131,12 @@ export function addItem(pedidoId: number, input: ItemInput): Item {
         grade_adulto_m: input.grade_adulto_m,
         grade_adulto_g: input.grade_adulto_g,
         grade_adulto_gg: input.grade_adulto_gg,
+        grade_adulto_g1: input.grade_adulto_g1,
+        grade_adulto_g2: input.grade_adulto_g2,
+        grade_adulto_g3: input.grade_adulto_g3,
+        grade_adulto_g4: input.grade_adulto_g4,
+        grade_adulto_g5: input.grade_adulto_g5,
+        grade_adulto_g6: input.grade_adulto_g6,
         grade_infantil_2: input.grade_infantil_2,
         grade_infantil_4: input.grade_infantil_4,
         grade_infantil_6: input.grade_infantil_6,
@@ -135,8 +149,14 @@ export function addItem(pedidoId: number, input: ItemInput): Item {
 
   const result = db
     .prepare(
-      `INSERT INTO itens (pedido_id, categoria, ordem, produto, tamanho_detalhe, quantidade, observacao)
-       VALUES (@pedido_id, 'brinde', @ordem, @produto, @tamanho_detalhe, @quantidade, @observacao)`
+      `INSERT INTO itens (
+         pedido_id, categoria, ordem, produto, tamanho_detalhe, quantidade,
+         tipo_personalizacao, local_personalizacao, observacao
+       )
+       VALUES (
+         @pedido_id, 'brinde', @ordem, @produto, @tamanho_detalhe, @quantidade,
+         @tipo_personalizacao, @local_personalizacao, @observacao
+       )`
     )
     .run({
       pedido_id: pedidoId,
@@ -144,6 +164,8 @@ export function addItem(pedidoId: number, input: ItemInput): Item {
       produto: input.produto,
       tamanho_detalhe: input.tamanho_detalhe,
       quantidade: input.quantidade,
+      tipo_personalizacao: JSON.stringify(input.tipo_personalizacao),
+      local_personalizacao: JSON.stringify(input.local_personalizacao),
       observacao: input.observacao,
     });
   return getItem(pedidoId, Number(result.lastInsertRowid))!;
@@ -182,6 +204,8 @@ export function updateItem(pedidoId: number, itemId: number, input: ItemInput): 
          tipo_personalizacao = @tipo_personalizacao, local_personalizacao = @local_personalizacao,
          grade_adulto_pp = @grade_adulto_pp, grade_adulto_p = @grade_adulto_p, grade_adulto_m = @grade_adulto_m,
          grade_adulto_g = @grade_adulto_g, grade_adulto_gg = @grade_adulto_gg,
+         grade_adulto_g1 = @grade_adulto_g1, grade_adulto_g2 = @grade_adulto_g2, grade_adulto_g3 = @grade_adulto_g3,
+         grade_adulto_g4 = @grade_adulto_g4, grade_adulto_g5 = @grade_adulto_g5, grade_adulto_g6 = @grade_adulto_g6,
          grade_infantil_2 = @grade_infantil_2, grade_infantil_4 = @grade_infantil_4,
          grade_infantil_6 = @grade_infantil_6, grade_infantil_8 = @grade_infantil_8,
          grade_infantil_10 = @grade_infantil_10, observacao = @observacao,
@@ -204,6 +228,12 @@ export function updateItem(pedidoId: number, itemId: number, input: ItemInput): 
       grade_adulto_m: input.grade_adulto_m,
       grade_adulto_g: input.grade_adulto_g,
       grade_adulto_gg: input.grade_adulto_gg,
+      grade_adulto_g1: input.grade_adulto_g1,
+      grade_adulto_g2: input.grade_adulto_g2,
+      grade_adulto_g3: input.grade_adulto_g3,
+      grade_adulto_g4: input.grade_adulto_g4,
+      grade_adulto_g5: input.grade_adulto_g5,
+      grade_adulto_g6: input.grade_adulto_g6,
       grade_infantil_2: input.grade_infantil_2,
       grade_infantil_4: input.grade_infantil_4,
       grade_infantil_6: input.grade_infantil_6,
@@ -215,12 +245,13 @@ export function updateItem(pedidoId: number, itemId: number, input: ItemInput): 
     db.prepare(
       `UPDATE itens SET
          categoria = 'brinde', produto = @produto, tamanho_detalhe = @tamanho_detalhe,
-         quantidade = @quantidade, observacao = @observacao,
+         quantidade = @quantidade,
+         tipo_personalizacao = @tipo_personalizacao, local_personalizacao = @local_personalizacao,
+         observacao = @observacao,
          gola = NULL, material = NULL, cor_principal = NULL, cor_secundaria = NULL, manga = NULL, punho = NULL,
-         tipo_personalizacao = NULL, local_personalizacao = NULL,
          grade_adulto_pp = 0, grade_adulto_p = 0, grade_adulto_m = 0, grade_adulto_g = 0, grade_adulto_gg = 0,
-         grade_infantil_2 = 0, grade_infantil_4 = 0, grade_infantil_6 = 0, grade_infantil_8 = 0, grade_infantil_10 = 0,
-         sub_os = NULL
+         grade_adulto_g1 = 0, grade_adulto_g2 = 0, grade_adulto_g3 = 0, grade_adulto_g4 = 0, grade_adulto_g5 = 0, grade_adulto_g6 = 0,
+         grade_infantil_2 = 0, grade_infantil_4 = 0, grade_infantil_6 = 0, grade_infantil_8 = 0, grade_infantil_10 = 0
        WHERE id = @id AND pedido_id = @pedido_id`
     ).run({
       id: itemId,
@@ -228,6 +259,8 @@ export function updateItem(pedidoId: number, itemId: number, input: ItemInput): 
       produto: input.produto,
       tamanho_detalhe: input.tamanho_detalhe,
       quantidade: input.quantidade,
+      tipo_personalizacao: JSON.stringify(input.tipo_personalizacao),
+      local_personalizacao: JSON.stringify(input.local_personalizacao),
       observacao: input.observacao,
     });
   }

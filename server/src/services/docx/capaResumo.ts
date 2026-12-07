@@ -18,7 +18,13 @@ function corpoLinhas(itens: Item[]) {
   return itens.filter(
     (i) =>
       i.categoria === "vestuario" &&
-      i.grade_adulto_pp + i.grade_adulto_p + i.grade_adulto_m + i.grade_adulto_g + i.grade_adulto_gg > 0
+      i.grade_adulto_pp +
+        i.grade_adulto_p +
+        i.grade_adulto_m +
+        i.grade_adulto_g +
+        i.grade_adulto_gg +
+        S.ADULTO_EXTRA_FIELDS.reduce((s, f) => s + i[f], 0) >
+        0
   );
 }
 
@@ -67,13 +73,30 @@ export function buildCapaResumoDoc(pedido: Pedido, itens: Item[]): Document {
   const brindes = brindeLinhas(itens);
 
   if (corpo.length > 0) {
+    const extraFields = S.usedExtraSizeFields(corpo as unknown as Record<string, number>[]);
+    const extraHeaders = extraFields.map((f) => S.ADULTO_EXTRA_LABELS[f]);
+    const baseColWidths = [814, 1337, 1453, 2383, 581, 581, 581, 581, 581, 814, 1081];
+    const colWidths =
+      extraFields.length > 0
+        ? S.scaleWidths(
+            [...baseColWidths.slice(0, 9), ...Array(extraFields.length).fill(581), ...baseColWidths.slice(9)],
+            S.CONTENT_WIDTH_DXA
+          )
+        : baseColWidths;
     children.push(S.sectionBanner("Corpo (Adulto)"));
     children.push(S.spacer(110));
     children.push(
       S.dataTable({
-        headers: ["Nº OS", "MODELO", "GOLA / MANGA", "PERSONALIZAÇÃO", "PP", "P", "M", "G", "GG", "TOTAL", "OBS."],
+        headers: ["Nº OS", "MODELO", "GOLA / MANGA", "PERSONALIZAÇÃO", "PP", "P", "M", "G", "GG", ...extraHeaders, "TOTAL", "OBS."],
         rows: corpo.map((i) => {
-          const total = i.grade_adulto_pp + i.grade_adulto_p + i.grade_adulto_m + i.grade_adulto_g + i.grade_adulto_gg;
+          const extraValores = extraFields.map((f) => (i as unknown as Record<string, number>)[f]);
+          const total =
+            i.grade_adulto_pp +
+            i.grade_adulto_p +
+            i.grade_adulto_m +
+            i.grade_adulto_g +
+            i.grade_adulto_gg +
+            extraValores.reduce((s, v) => s + v, 0);
           return [
             osLabel(pedido, i),
             i.produto,
@@ -84,11 +107,12 @@ export function buildCapaResumoDoc(pedido: Pedido, itens: Item[]): Document {
             i.grade_adulto_m,
             i.grade_adulto_g,
             i.grade_adulto_gg,
+            ...extraValores,
             total,
             i.observacao ?? "",
           ];
         }),
-        colWidths: [814, 1337, 1453, 2383, 581, 581, 581, 581, 581, 814, 1081],
+        colWidths,
         headerFill: S.INK,
       })
     );
@@ -128,9 +152,9 @@ export function buildCapaResumoDoc(pedido: Pedido, itens: Item[]): Document {
     children.push(S.spacer(110));
     children.push(
       S.dataTable({
-        headers: ["PRODUTO", "TAMANHO / DETALHE", "QUANT.", "OBSERVAÇÕES"],
-        rows: brindes.map((i) => [i.produto, i.tamanho_detalhe ?? "", i.quantidade ?? 0, i.observacao ?? ""]),
-        colWidths: [2868, 3199, 1654, 3066],
+        headers: ["Nº OS", "PRODUTO", "TAMANHO / DETALHE", "QUANT.", "OBSERVAÇÕES"],
+        rows: brindes.map((i) => [osLabel(pedido, i), i.produto, i.tamanho_detalhe ?? "", i.quantidade ?? 0, i.observacao ?? ""]),
+        colWidths: [814, 2054, 3199, 1654, 3066],
         headerFill: S.INK,
       })
     );
@@ -139,7 +163,14 @@ export function buildCapaResumoDoc(pedido: Pedido, itens: Item[]): Document {
 
   const totalGeral =
     corpo.reduce(
-      (s, i) => s + i.grade_adulto_pp + i.grade_adulto_p + i.grade_adulto_m + i.grade_adulto_g + i.grade_adulto_gg,
+      (s, i) =>
+        s +
+        i.grade_adulto_pp +
+        i.grade_adulto_p +
+        i.grade_adulto_m +
+        i.grade_adulto_g +
+        i.grade_adulto_gg +
+        S.ADULTO_EXTRA_FIELDS.reduce((s2, f) => s2 + i[f], 0),
       0
     ) +
     infantil.reduce(

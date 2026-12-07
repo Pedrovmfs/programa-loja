@@ -25,7 +25,18 @@ function modeloBlock(numero: number, letra: string, item: Item) {
 
   children.push(S.sectionBanner(`${numero}. Modelo ${letra} — ${item.produto}`));
   children.push(S.spacer(90));
-  children.push(S.checkboxParagraph("Modelo:", VESTUARIO_MODELOS, new Set([item.produto])));
+  const modeloMarcado = (VESTUARIO_MODELOS as readonly string[]).includes(item.produto) ? item.produto : "Outro";
+  children.push(S.checkboxParagraph("Modelo:", VESTUARIO_MODELOS, new Set([modeloMarcado])));
+  if (modeloMarcado === "Outro") {
+    children.push(
+      new Paragraph({
+        spacing: { after: 70 },
+        children: [
+          new TextRun({ text: `Especifique: ${item.produto}`, bold: true, size: 16, color: S.ORANGE_DARK, font: "Arial" }),
+        ],
+      })
+    );
+  }
   if (campos.gola) children.push(S.checkboxParagraph("Tipo de Gola:", GOLA_OPCOES, new Set([item.gola ?? ""])));
   children.push(S.checkboxParagraph("Material (Tecido):", MATERIAL_OPCOES, new Set([item.material ?? ""])));
   children.push(
@@ -52,9 +63,17 @@ function modeloBlock(numero: number, letra: string, item: Item) {
 
   const totalInfantil =
     item.grade_infantil_2 + item.grade_infantil_4 + item.grade_infantil_6 + item.grade_infantil_8 + item.grade_infantil_10;
+  const extraFields = S.usedExtraSizeFields([item as unknown as Record<string, number>]);
+  const extraValores = extraFields.map((f) => (item as unknown as Record<string, number>)[f]);
   const totalAdulto =
-    item.grade_adulto_pp + item.grade_adulto_p + item.grade_adulto_m + item.grade_adulto_g + item.grade_adulto_gg;
-  const gradeColWidths = S.scaleWidths(Array(7).fill(1), S.halfWidth());
+    item.grade_adulto_pp +
+    item.grade_adulto_p +
+    item.grade_adulto_m +
+    item.grade_adulto_g +
+    item.grade_adulto_gg +
+    extraValores.reduce((s, v) => s + v, 0);
+  const infantilColWidths = S.scaleWidths(Array(7).fill(1), S.halfWidth());
+  const adultoColWidths = S.scaleWidths(Array(7 + extraFields.length).fill(1), S.halfWidth());
   children.push(
     S.sideBySide(
       [
@@ -62,15 +81,26 @@ function modeloBlock(numero: number, letra: string, item: Item) {
         S.dataTable({
           headers: ["TAM.", "2", "4", "6", "8", "10", "TOTAL"],
           rows: [["QT.", item.grade_infantil_2, item.grade_infantil_4, item.grade_infantil_6, item.grade_infantil_8, item.grade_infantil_10, totalInfantil]],
-          colWidths: gradeColWidths,
+          colWidths: infantilColWidths,
         }),
       ],
       [
         materialCaption("ADULTO"),
         S.dataTable({
-          headers: ["TAM.", "PP", "P", "M", "G", "GG", "TOTAL"],
-          rows: [["QT.", item.grade_adulto_pp, item.grade_adulto_p, item.grade_adulto_m, item.grade_adulto_g, item.grade_adulto_gg, totalAdulto]],
-          colWidths: gradeColWidths,
+          headers: ["TAM.", "PP", "P", "M", "G", "GG", ...extraFields.map((f) => S.ADULTO_EXTRA_LABELS[f]), "TOTAL"],
+          rows: [
+            [
+              "QT.",
+              item.grade_adulto_pp,
+              item.grade_adulto_p,
+              item.grade_adulto_m,
+              item.grade_adulto_g,
+              item.grade_adulto_gg,
+              ...extraValores,
+              totalAdulto,
+            ],
+          ],
+          colWidths: adultoColWidths,
         }),
       ]
     )
@@ -130,6 +160,7 @@ export function buildFichaTecnicaDuplaDoc(pedido: Pedido, item1: Item, item2: It
 
   // 4. CONSUMO DE MATERIAL + 5. CONTROLE DE CORTE — compartilhado, cobre os 2 modelos
   const metadeConsumoCorte = S.halfWidth();
+  const extraFieldsCorte = S.usedExtraSizeFields([item1, item2] as unknown as Record<string, number>[]);
   children.push(
     S.sideBySide(
       [
@@ -155,7 +186,19 @@ export function buildFichaTecnicaDuplaDoc(pedido: Pedido, item1: Item, item2: It
         S.spacer(80),
         S.dataTable({
           headers: ["TAMANHO", "CONFERIDO"],
-          rows: [["2", ""], ["4", ""], ["6", ""], ["8", ""], ["10", ""], ["PP", ""], ["P", ""], ["M", ""], ["G", ""], ["GG", ""]],
+          rows: [
+            ["2", ""],
+            ["4", ""],
+            ["6", ""],
+            ["8", ""],
+            ["10", ""],
+            ["PP", ""],
+            ["P", ""],
+            ["M", ""],
+            ["G", ""],
+            ["GG", ""],
+            ...extraFieldsCorte.map((f) => [S.ADULTO_EXTRA_LABELS[f], ""]),
+          ],
           colWidths: S.scaleWidths([3061, 7726], metadeConsumoCorte),
           headerFill: S.INK,
         }),

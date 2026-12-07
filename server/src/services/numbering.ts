@@ -64,12 +64,15 @@ export function finalizarPedido(pedidoId: number): number {
       ).run(osNumber, pedidoId);
     }
 
-    const vestuarioItens = db
-      .prepare("SELECT id FROM itens WHERE pedido_id = ? AND categoria = 'vestuario' ORDER BY ordem ASC")
+    // Numera todos os itens juntos (vestuário e brinde), na ordem em que
+    // foram adicionados — cada um agora gera sua própria ficha técnica
+    // (inclusive brinde), então todos precisam de um sub-OS.
+    const todosItens = db
+      .prepare("SELECT id FROM itens WHERE pedido_id = ? ORDER BY ordem ASC")
       .all(pedidoId) as { id: number }[];
 
     const updateSubOs = db.prepare("UPDATE itens SET sub_os = ? WHERE id = ?");
-    vestuarioItens.forEach((item, index) => {
+    todosItens.forEach((item, index) => {
       updateSubOs.run(index + 1, item.id);
     });
 
