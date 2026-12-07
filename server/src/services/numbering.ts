@@ -33,9 +33,11 @@ function proximoNumeroDisponivel(): number {
  * engine itself, not app logic.
  *
  * Calling this again on an already-finalized pedido (e.g. after editing
- * items) does NOT bump the OS number again — it only recomputes sub-OS
- * numbers 1..N from the current item list, so edits regenerate the same
- * numbered files in place instead of minting new ones.
+ * items) does NOT bump the OS number again, and does NOT renumber items
+ * that already have a sub-OS — it only assigns one to items that don't
+ * have one yet (a new item added to the order, or a brinde item from
+ * before brinde had its own ficha). Edits regenerate the same numbered
+ * files in place instead of minting new ones.
  */
 export function finalizarPedido(pedidoId: number): number {
   db.exec("BEGIN IMMEDIATE");
@@ -64,17 +66,27 @@ export function finalizarPedido(pedidoId: number): number {
       ).run(osNumber, pedidoId);
     }
 
-    // Numera todos os itens juntos (vestuário e brinde), na ordem em que
-    // foram adicionados — cada um agora gera sua própria ficha técnica
-    // (inclusive brinde), então todos precisam de um sub-OS.
+    // Agora todo item ganha sub-OS e ficha técnica própria (inclusive
+    // brinde, que antes não tinha nenhum dos dois). Mas NUNCA reatribui um
+    // sub-OS que um item já tem: esse número já pode estar impresso numa
+    // ficha técnica em produção, e trocar ele silencialmente numa edição
+    // posterior (ex.: um pedido antigo que mistura vestuário e brinde,
+    // reaberto pra editar) bagunçaria a referência entre o papel já
+    // cortado/na mesa e o sistema. Só itens sem sub-OS ainda (brinde de
+    // pedidos antigos, ou itens novos) ganham um número, sempre
+    // continuando depois do maior já usado nesse pedido.
     const todosItens = db
-      .prepare("SELECT id FROM itens WHERE pedido_id = ? ORDER BY ordem ASC")
-      .all(pedidoId) as { id: number }[];
+      .prepare("SELECT id, sub_os FROM itens WHERE pedido_id = ? ORDER BY ordem ASC")
+      .all(pedidoId) as { id: number; sub_os: number | null }[];
 
+    let proximoSubOs = Math.max(0, ...todosItens.map((i) => i.sub_os ?? 0)) + 1;
     const updateSubOs = db.prepare("UPDATE itens SET sub_os = ? WHERE id = ?");
-    todosItens.forEach((item, index) => {
-      updateSubOs.run(index + 1, item.id);
-    });
+    for (const item of todosItens) {
+      if (item.sub_os == null) {
+        updateSubOs.run(proximoSubOs, item.id);
+        proximoSubOs++;
+      }
+    }
 
     db.exec("COMMIT");
     return osNumber!;
