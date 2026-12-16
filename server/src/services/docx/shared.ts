@@ -475,6 +475,34 @@ export function pasteBox(width: number, label: string) {
   });
 }
 
+// ---------- Caixa de texto livre (Observações) ----------
+export function observacaoBox(text: string) {
+  return new Table({
+    width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
+    columnWidths: [CONTENT_WIDTH_DXA],
+    borders: {
+      top: thinBorder(),
+      bottom: thinBorder(),
+      left: thinBorder(),
+      right: thinBorder(),
+      insideHorizontal: thinBorder(),
+      insideVertical: thinBorder(),
+    },
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({
+            width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
+            margins: { top: 100, bottom: 650, left: 120, right: 120 },
+            borders: cellBorders(),
+            children: [new Paragraph({ children: [new TextRun({ text, size: 18, color: INK_SOFT, font: "Arial" })] })],
+          }),
+        ],
+      }),
+    ],
+  });
+}
+
 // ---------- Footer bar ----------
 export function footerBar() {
   return new Table({
@@ -513,6 +541,32 @@ export function footerBar() {
       }),
     ],
   });
+}
+
+// ---------- Tamanhos extras (G1-G6) ----------
+// Raramente usados — só entram na grade impressa quando pelo menos um item
+// do pedido de fato os usa, pra não inchar o documento padrão com colunas
+// zeradas.
+export const ADULTO_EXTRA_FIELDS = [
+  "grade_adulto_g1",
+  "grade_adulto_g2",
+  "grade_adulto_g3",
+  "grade_adulto_g4",
+  "grade_adulto_g5",
+  "grade_adulto_g6",
+] as const;
+
+export const ADULTO_EXTRA_LABELS: Record<string, string> = {
+  grade_adulto_g1: "G1",
+  grade_adulto_g2: "G2",
+  grade_adulto_g3: "G3",
+  grade_adulto_g4: "G4",
+  grade_adulto_g5: "G5",
+  grade_adulto_g6: "G6",
+};
+
+export function usedExtraSizeFields(itens: Record<string, number>[]): string[] {
+  return ADULTO_EXTRA_FIELDS.filter((f) => itens.some((i) => (i[f] ?? 0) > 0));
 }
 
 export function spacer(h = 120) {

@@ -37,6 +37,12 @@ export interface Item {
   grade_adulto_m: number;
   grade_adulto_g: number;
   grade_adulto_gg: number;
+  grade_adulto_g1: number;
+  grade_adulto_g2: number;
+  grade_adulto_g3: number;
+  grade_adulto_g4: number;
+  grade_adulto_g5: number;
+  grade_adulto_g6: number;
   grade_infantil_2: number;
   grade_infantil_4: number;
   grade_infantil_6: number;
@@ -55,6 +61,9 @@ export const VESTUARIO_MODELOS = [
   "Colete",
   "Short",
   "Machão",
+  "Calça",
+  "Jaleco",
+  "Avental",
   "Outro",
 ] as const;
 
@@ -73,6 +82,9 @@ export const MODELO_CAMPOS: Record<(typeof VESTUARIO_MODELOS)[number], CamposMod
   Colete: { gola: true, manga: false, punho: false },
   Short: { gola: false, manga: false, punho: false },
   Machão: { gola: true, manga: false, punho: false },
+  Calça: { gola: false, manga: false, punho: false },
+  Jaleco: { gola: true, manga: true, punho: false },
+  Avental: { gola: false, manga: false, punho: false },
   Outro: { gola: true, manga: true, punho: true },
 };
 
@@ -83,8 +95,20 @@ export const MATERIAL_OPCOES = [
   "Piquet",
   "Dry Fit Liso",
   "Dry Fit Texturizado",
+  "Dry Fit Desenhado",
   "PP",
   "Cacharrel",
+  "Poliamida",
+  "Crepe",
+  "Flow",
+  "Algodão (100%)",
+  "Brim",
+  "Oxford",
+  "Jeans",
+  "Tecido Leve",
+  "Helanca",
+  "Grafill",
+  "Office",
   "Outra",
 ] as const;
 
@@ -120,4 +144,16 @@ export function localPersonalizacaoOpcoes(produto: string): readonly string[] {
   });
 }
 
-export const BRINDE_PRODUTOS = ["Necessaire", "Almofada", "Toalha", "Outro"] as const;
+export const BRINDE_PRODUTOS = [
+  "Necessaire Box",
+  "Necessaire Slim",
+  "Sacochila",
+  "Máscara",
+  "Almofada",
+  "Almofada de Pescoço",
+  "Toalha",
+  "Chuteira",
+  "Bolsa com Alça",
+  "Kit Pijama",
+  "Outro",
+] as const;

@@ -87,6 +87,12 @@ db.exec(`
     grade_adulto_m INTEGER NOT NULL DEFAULT 0,
     grade_adulto_g INTEGER NOT NULL DEFAULT 0,
     grade_adulto_gg INTEGER NOT NULL DEFAULT 0,
+    grade_adulto_g1 INTEGER NOT NULL DEFAULT 0,
+    grade_adulto_g2 INTEGER NOT NULL DEFAULT 0,
+    grade_adulto_g3 INTEGER NOT NULL DEFAULT 0,
+    grade_adulto_g4 INTEGER NOT NULL DEFAULT 0,
+    grade_adulto_g5 INTEGER NOT NULL DEFAULT 0,
+    grade_adulto_g6 INTEGER NOT NULL DEFAULT 0,
     grade_infantil_2 INTEGER NOT NULL DEFAULT 0,
     grade_infantil_4 INTEGER NOT NULL DEFAULT 0,
     grade_infantil_6 INTEGER NOT NULL DEFAULT 0,
@@ -102,3 +108,26 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_itens_pedido ON itens(pedido_id);
 `);
+
+// Bancos criados antes dos tamanhos extras (G1-G6) não ganham essas colunas
+// pelo CREATE TABLE IF NOT EXISTS acima (ele só roda em banco novo) — precisa
+// de ALTER TABLE pra quem já tinha o banco. SQLite não tem "ADD COLUMN IF NOT
+// EXISTS", então confere antes via PRAGMA table_info pra rodar isso de novo
+// em qualquer atualização futura sem dar erro de coluna duplicada.
+{
+  const colunasExistentes = new Set(
+    (db.prepare("PRAGMA table_info(itens)").all() as { name: string }[]).map((c) => c.name)
+  );
+  for (const coluna of [
+    "grade_adulto_g1",
+    "grade_adulto_g2",
+    "grade_adulto_g3",
+    "grade_adulto_g4",
+    "grade_adulto_g5",
+    "grade_adulto_g6",
+  ]) {
+    if (!colunasExistentes.has(coluna)) {
+      db.exec(`ALTER TABLE itens ADD COLUMN ${coluna} INTEGER NOT NULL DEFAULT 0`);
+    }
+  }
+}

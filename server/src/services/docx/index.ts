@@ -5,6 +5,7 @@ import { DOCS_DIR } from "../../db.js";
 import type { Item, Pedido } from "../../types.js";
 import { buildFichaTecnicaDoc, subOsLabel } from "./fichaTecnica.js";
 import { buildFichaTecnicaDuplaDoc } from "./fichaTecnicaDupla.js";
+import { buildFichaTecnicaBrindeDoc } from "./fichaTecnicaBrinde.js";
 import { buildCapaResumoDoc } from "./capaResumo.js";
 import { setItemDocxPath, setCapaResumoPath } from "../../repository.js";
 
@@ -52,6 +53,16 @@ export async function gerarDocumentos(
   // Remove fichas antigas de itens que não existem mais (removidos ou cuja
   // grade de sub-OS mudou ao regenerar, ou cujo formato mudou entre
   // separado/combinado), pra não deixar arquivo órfão.
+  const brindeItens = itens.filter((item) => item.categoria === "brinde" && item.sub_os);
+  for (const item of brindeItens) {
+    const doc = buildFichaTecnicaBrindeDoc(pedido, item);
+    const buffer = await Packer.toBuffer(doc);
+    const fileName = `Ficha_Tecnica_${subOsLabel(osNumber, item.sub_os as number)}.docx`;
+    writeFileSync(path.join(dir, fileName), buffer);
+    setItemDocxPath(item.id, path.join(String(osNumber), fileName));
+    fichasFiles.push(fileName);
+  }
+
   for (const existing of readdirSync(dir)) {
     if (existing.startsWith("Ficha_Tecnica_") && !fichasFiles.includes(existing)) {
       unlinkSync(path.join(dir, existing));

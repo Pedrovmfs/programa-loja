@@ -20,9 +20,12 @@ import {
   Hash,
   Save,
   X,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { api, ApiError } from "../api";
 import { CheckboxGroup } from "../components/CheckboxGroup";
+import { TagInput } from "../components/TagInput";
 import { SectionTitle } from "../components/SectionTitle";
 import { FieldLabel } from "../components/FieldLabel";
 import { QuantityStepper } from "../components/QuantityStepper";
@@ -49,6 +52,15 @@ const ADULTO_TAMANHOS = [
   { key: "grade_adulto_gg", label: "GG" },
 ] as const;
 
+const ADULTO_EXTRA_TAMANHOS = [
+  { key: "grade_adulto_g1", label: "G1" },
+  { key: "grade_adulto_g2", label: "G2" },
+  { key: "grade_adulto_g3", label: "G3" },
+  { key: "grade_adulto_g4", label: "G4" },
+  { key: "grade_adulto_g5", label: "G5" },
+  { key: "grade_adulto_g6", label: "G6" },
+] as const;
+
 const INFANTIL_TAMANHOS = [
   { key: "grade_infantil_2", label: "2" },
   { key: "grade_infantil_4", label: "4" },
@@ -72,6 +84,12 @@ const EMPTY_VESTUARIO = {
   grade_adulto_m: 0,
   grade_adulto_g: 0,
   grade_adulto_gg: 0,
+  grade_adulto_g1: 0,
+  grade_adulto_g2: 0,
+  grade_adulto_g3: 0,
+  grade_adulto_g4: 0,
+  grade_adulto_g5: 0,
+  grade_adulto_g6: 0,
   grade_infantil_2: 0,
   grade_infantil_4: 0,
   grade_infantil_6: 0,
@@ -84,8 +102,14 @@ const EMPTY_BRINDE = {
   produto: BRINDE_PRODUTOS[0] as string,
   tamanho_detalhe: "",
   quantidade: 1,
+  tipo_personalizacao: [] as string[],
+  local_personalizacao: [] as string[],
   observacao: "",
 };
+
+function produtoSelectFor(produto: string, modelos: readonly string[]): string {
+  return modelos.includes(produto) ? produto : "Outro";
+}
 
 function itemToVestuarioForm(item: Item): typeof EMPTY_VESTUARIO {
   return {
@@ -103,6 +127,12 @@ function itemToVestuarioForm(item: Item): typeof EMPTY_VESTUARIO {
     grade_adulto_m: item.grade_adulto_m,
     grade_adulto_g: item.grade_adulto_g,
     grade_adulto_gg: item.grade_adulto_gg,
+    grade_adulto_g1: item.grade_adulto_g1,
+    grade_adulto_g2: item.grade_adulto_g2,
+    grade_adulto_g3: item.grade_adulto_g3,
+    grade_adulto_g4: item.grade_adulto_g4,
+    grade_adulto_g5: item.grade_adulto_g5,
+    grade_adulto_g6: item.grade_adulto_g6,
     grade_infantil_2: item.grade_infantil_2,
     grade_infantil_4: item.grade_infantil_4,
     grade_infantil_6: item.grade_infantil_6,
@@ -117,6 +147,8 @@ function itemToBrindeForm(item: Item): typeof EMPTY_BRINDE {
     produto: item.produto,
     tamanho_detalhe: item.tamanho_detalhe ?? "",
     quantidade: item.quantidade ?? 1,
+    tipo_personalizacao: item.tipo_personalizacao ?? [],
+    local_personalizacao: item.local_personalizacao ?? [],
     observacao: item.observacao ?? "",
   };
 }
@@ -137,6 +169,9 @@ export function ItemForm({
   const [categoria, setCategoria] = useState<Categoria>("vestuario");
   const [vestuario, setVestuario] = useState(EMPTY_VESTUARIO);
   const [brinde, setBrinde] = useState(EMPTY_BRINDE);
+  const [produtoSelect, setProdutoSelect] = useState<string>(VESTUARIO_MODELOS[0] as string);
+  const [brindeSelect, setBrindeSelect] = useState<string>(BRINDE_PRODUTOS[0] as string);
+  const [mostrarExtras, setMostrarExtras] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -151,8 +186,16 @@ export function ItemForm({
   useEffect(() => {
     if (!editingItem) return;
     setCategoria(editingItem.categoria);
-    if (editingItem.categoria === "vestuario") setVestuario(itemToVestuarioForm(editingItem));
-    else setBrinde(itemToBrindeForm(editingItem));
+    if (editingItem.categoria === "vestuario") {
+      setVestuario(itemToVestuarioForm(editingItem));
+      setProdutoSelect(produtoSelectFor(editingItem.produto, VESTUARIO_MODELOS));
+      setMostrarExtras(
+        ADULTO_EXTRA_TAMANHOS.some((t) => (editingItem[t.key as keyof Item] as number) > 0)
+      );
+    } else {
+      setBrinde(itemToBrindeForm(editingItem));
+      setBrindeSelect(produtoSelectFor(editingItem.produto, BRINDE_PRODUTOS));
+    }
     setError(null);
     setFieldErrors({});
   }, [editingItem]);
@@ -208,7 +251,29 @@ export function ItemForm({
     clearFieldError("manga");
   }
 
-  const totalAdulto = ADULTO_TAMANHOS.reduce((sum, t) => sum + vestuario[t.key], 0);
+  function handleProdutoSelectChange(value: string) {
+    setProdutoSelect(value);
+    if (value === "Outro") {
+      // só limpa se o produto atual era um modelo fixo — preserva o texto
+      // já digitado se a pessoa tiver ido e voltado pra "Outro".
+      if ((VESTUARIO_MODELOS as readonly string[]).includes(vestuario.produto)) handleProdutoChange("");
+    } else {
+      handleProdutoChange(value);
+    }
+  }
+
+  function handleBrindeSelectChange(value: string) {
+    setBrindeSelect(value);
+    if (value === "Outro") {
+      if ((BRINDE_PRODUTOS as readonly string[]).includes(brinde.produto)) setB("produto", "");
+    } else {
+      setB("produto", value);
+    }
+  }
+
+  const totalAdulto =
+    ADULTO_TAMANHOS.reduce((sum, t) => sum + vestuario[t.key], 0) +
+    ADULTO_EXTRA_TAMANHOS.reduce((sum, t) => sum + vestuario[t.key], 0);
   const totalInfantil = INFANTIL_TAMANHOS.reduce((sum, t) => sum + vestuario[t.key], 0);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -225,8 +290,14 @@ export function ItemForm({
         const item = await api.addItem(pedidoId, payload);
         onAdded(item);
       }
-      if (categoria === "vestuario") setVestuario(EMPTY_VESTUARIO);
-      else setBrinde(EMPTY_BRINDE);
+      if (categoria === "vestuario") {
+        setVestuario(EMPTY_VESTUARIO);
+        setProdutoSelect(VESTUARIO_MODELOS[0] as string);
+        setMostrarExtras(false);
+      } else {
+        setBrinde(EMPTY_BRINDE);
+        setBrindeSelect(BRINDE_PRODUTOS[0] as string);
+      }
     } catch (err) {
       if (err instanceof ApiError && err.issues.length > 0) {
         const map: Record<string, string> = {};
@@ -273,15 +344,26 @@ export function ItemForm({
           <div className="field-grid">
             <div className={fieldClass("produto")}>
               <FieldLabel icon={Shirt}>Modelo *</FieldLabel>
-              <select value={vestuario.produto} onChange={(e) => handleProdutoChange(e.target.value)}>
+              <select value={produtoSelect} onChange={(e) => handleProdutoSelectChange(e.target.value)}>
                 {VESTUARIO_MODELOS.map((m) => (
                   <option key={m} value={m}>
                     {m}
                   </option>
                 ))}
               </select>
-              {fieldErrorMsg("produto")}
+              {produtoSelect !== "Outro" && fieldErrorMsg("produto")}
             </div>
+            {produtoSelect === "Outro" && (
+              <div className={`${fieldClass("produto")} especifique-field`}>
+                <FieldLabel icon={Shirt}>Especifique o Modelo *</FieldLabel>
+                <input
+                  value={vestuario.produto}
+                  onChange={(e) => setV("produto", e.target.value)}
+                  placeholder="Ex: Abadá, Camisa Polo..."
+                />
+                {fieldErrorMsg("produto")}
+              </div>
+            )}
             {campos.gola && (
               <div className={fieldClass("gola")}>
                 <FieldLabel icon={CircleDot}>Gola *</FieldLabel>
@@ -389,6 +471,30 @@ export function ItemForm({
                 </tr>
               </tbody>
             </table>
+            <button type="button" className="extra-sizes-toggle" onClick={() => setMostrarExtras((v) => !v)}>
+              {mostrarExtras ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              {mostrarExtras ? "Ocultar tamanhos extras" : "Mostrar tamanhos extras (G1-G6)"}
+            </button>
+            {mostrarExtras && (
+              <table className="grade-table" style={{ marginTop: 6 }}>
+                <thead>
+                  <tr>
+                    {ADULTO_EXTRA_TAMANHOS.map((t) => (
+                      <th key={t.key}>{t.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    {ADULTO_EXTRA_TAMANHOS.map((t) => (
+                      <td key={t.key} className={vestuario[t.key] > 0 ? "grade-filled" : undefined}>
+                        <QuantityStepper value={vestuario[t.key]} onChange={(v) => setV(t.key, v)} />
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            )}
           </div>
 
           <div className="field">
@@ -431,27 +537,57 @@ export function ItemForm({
           </div>
         </>
       ) : (
-        <div className="field-grid">
-          <div className={fieldClass("produto")}>
-            <FieldLabel icon={Package}>Produto *</FieldLabel>
-            <input list="brinde-produtos" value={brinde.produto} onChange={(e) => setB("produto", e.target.value)} />
-            <datalist id="brinde-produtos">
-              {BRINDE_PRODUTOS.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
-            {fieldErrorMsg("produto")}
+        <>
+          <div className="field-grid">
+            <div className={fieldClass("produto")}>
+              <FieldLabel icon={Package}>Modelo *</FieldLabel>
+              <select value={brindeSelect} onChange={(e) => handleBrindeSelectChange(e.target.value)}>
+                {BRINDE_PRODUTOS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              {brindeSelect !== "Outro" && fieldErrorMsg("produto")}
+            </div>
+            {brindeSelect === "Outro" && (
+              <div className={`${fieldClass("produto")} especifique-field`}>
+                <FieldLabel icon={Package}>Especifique o Produto *</FieldLabel>
+                <input
+                  value={brinde.produto}
+                  onChange={(e) => setB("produto", e.target.value)}
+                  placeholder="Ex: Chaveiro, Squeeze..."
+                />
+                {fieldErrorMsg("produto")}
+              </div>
+            )}
+            <div className="field">
+              <FieldLabel icon={Tag}>Tamanho / Detalhe</FieldLabel>
+              <input value={brinde.tamanho_detalhe} onChange={(e) => setB("tamanho_detalhe", e.target.value)} />
+            </div>
+            <div className={fieldClass("quantidade")}>
+              <FieldLabel icon={Hash}>Quantidade *</FieldLabel>
+              <QuantityStepper value={brinde.quantidade} onChange={(v) => setB("quantidade", v)} min={1} />
+              {fieldErrorMsg("quantidade")}
+            </div>
           </div>
-          <div className="field">
-            <FieldLabel icon={Tag}>Tamanho / Detalhe</FieldLabel>
-            <input value={brinde.tamanho_detalhe} onChange={(e) => setB("tamanho_detalhe", e.target.value)} />
-          </div>
-          <div className={fieldClass("quantidade")}>
-            <FieldLabel icon={Hash}>Quantidade *</FieldLabel>
-            <QuantityStepper value={brinde.quantidade} onChange={(v) => setB("quantidade", v)} min={1} />
-            {fieldErrorMsg("quantidade")}
-          </div>
-          <div className="field" style={{ gridColumn: "1 / -1" }}>
+
+          <TagInput
+            label="Tipo de Personalização"
+            icon={Sparkles}
+            placeholder="Ex: Bordado, Silk, DTF..."
+            value={brinde.tipo_personalizacao}
+            onChange={(v) => setB("tipo_personalizacao", v)}
+          />
+          <TagInput
+            label="Local da Personalização"
+            icon={MapPin}
+            placeholder="Ex: Frente, Lateral, Tampa..."
+            value={brinde.local_personalizacao}
+            onChange={(v) => setB("local_personalizacao", v)}
+          />
+
+          <div className="field" style={{ marginTop: 12 }}>
             <FieldLabel icon={MessageSquare}>Observação</FieldLabel>
             <textarea
               rows={2}
@@ -460,7 +596,7 @@ export function ItemForm({
               onChange={(e) => setB("observacao", e.target.value)}
             />
           </div>
-        </div>
+        </>
       )}
 
       <div className="actions-row">

@@ -15,6 +15,12 @@ function resumo(item: Item): string {
     item.grade_adulto_m && `M:${item.grade_adulto_m}`,
     item.grade_adulto_g && `G:${item.grade_adulto_g}`,
     item.grade_adulto_gg && `GG:${item.grade_adulto_gg}`,
+    item.grade_adulto_g1 && `G1:${item.grade_adulto_g1}`,
+    item.grade_adulto_g2 && `G2:${item.grade_adulto_g2}`,
+    item.grade_adulto_g3 && `G3:${item.grade_adulto_g3}`,
+    item.grade_adulto_g4 && `G4:${item.grade_adulto_g4}`,
+    item.grade_adulto_g5 && `G5:${item.grade_adulto_g5}`,
+    item.grade_adulto_g6 && `G6:${item.grade_adulto_g6}`,
   ].filter(Boolean);
   const infantil = [
     item.grade_infantil_2 && `2:${item.grade_infantil_2}`,

@@ -690,6 +690,87 @@ table.itens-table td {
   color: #a1a1aa;
 }
 
+.tag-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.tag-input-row input {
+  flex: 1;
+}
+
+.tag-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  background: #fafafa;
+  color: #52525b;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.tag-add-btn:hover {
+  background: #fff4ec;
+  border-color: #e8590c;
+  color: #b8440a;
+}
+
+.tag-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff4ec;
+  border: 1px solid #fcd9bd;
+  color: #b8440a;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 6px 4px 10px;
+}
+
+.tag-chip button {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: #b8440a;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.extra-sizes-toggle {
+  background: none;
+  border: none;
+  color: #b8440a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.extra-sizes-toggle:hover {
+  text-decoration: underline;
+}
+
+.especifique-field {
+  grid-column: 1 / -1;
+}
+
 .footer-version {
   color: #a1a1aa;
 }
